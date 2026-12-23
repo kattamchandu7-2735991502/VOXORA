@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { apiUrl } from '../api';
 
 /**
  * Subscribe to VOXORA real-time SSE invalidation events with automatic reconnect
@@ -18,7 +19,7 @@ export function useRealtimeUpdates(onUpdate: () => void, pollIntervalMs = 10000)
     const connect = () => {
       if (closed || typeof EventSource === 'undefined') return;
       try {
-        es = new EventSource('/api/events/stream');
+        es = new EventSource(apiUrl('/api/events/stream'));
         es.addEventListener('connected', () => {
           if (!closed) setConnected(true);
         });

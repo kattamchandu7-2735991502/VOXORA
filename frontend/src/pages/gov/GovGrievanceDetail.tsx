@@ -11,7 +11,7 @@ import {
   Send,
   UploadCloud,
 } from 'lucide-react';
-import { apiFetch, downloadProtectedFile, getToken } from '../../api';
+import { apiFetch, apiUrl, downloadProtectedFile, getToken } from '../../api';
 import { AIAnalysisCard } from '../../components/AIAnalysisCard';
 import { MapView } from '../../components/MapView';
 import { SubtaskChain } from '../../components/SubtaskChain';
@@ -25,7 +25,7 @@ const AuthMediaPreview: React.FC<{ att: AttachmentItem }> = ({ att }) => {
     if (att.file_type !== 'image' && att.file_type !== 'audio' && att.file_type !== 'video') return;
     let active = true;
     const token = getToken();
-    fetch(att.download_url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    fetch(apiUrl(att.download_url), { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => {
         if (b && active) setBlobUrl(URL.createObjectURL(b));
