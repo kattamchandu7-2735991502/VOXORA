@@ -375,3 +375,8 @@ def backfill_missing_priorities(db: Session) -> int:
         evaluate_and_save_priority(db, g, change_type="ai_initial")
     db.commit()
     return len(rows)
+
+
+# Route all existing API and persistence callers through the accuracy-focused scorer.
+# Keeping this public function name preserves the current router and database integration.
+from .priority_accuracy import compute_priority_accuracy as compute_priority_intelligence
