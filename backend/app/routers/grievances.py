@@ -334,50 +334,26 @@ def get_urgency_queue(
     all_rows = db.query(Grievance).filter(Grievance.status != "SPAM_FLAGGED").all()
     grp_counts = {g.id: g.complaint_count for g in db.query(ComplaintGroup).all()}
 
-    hazard_terms = (
-        "live wire", "exposed wire", "fallen electric pole", "sparking", "burst",
-        "flood", "accident", "injured", "hospital", "school", "sewage overflow",
-        "dengue", "no water", "transformer", "collapse", "fire",
-    )
-
     def _utc(dt: Optional[datetime]) -> Optional[datetime]:
         if not dt:
             return None
         return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
     def compute_urgency(g: Grievance) -> tuple[int, str]:
-        reasons: list[str] = []
-        base = {"CRITICAL": 60, "HIGH": 40, "MEDIUM": 22, "LOW": 8}.get(g.priority, 20)
-        reasons.append(f"{g.priority.title()} severity")
-        score = base
-
-        low = f"{g.title} {g.description} {g.voice_transcript}".lower()
-        if any(t in low for t in hazard_terms):
-            score += 10
-            reasons.append("Safety/health hazard")
-        if g.is_multi_dept:
-            score += 12
-            reasons.append("Multi-dept impact")
+        # Keep the government urgency queue aligned with the canonical P0-P3
+        # score. Do not independently re-score keywords in a second algorithm.
+        score = max(0, min(100, round(float(g.priority_score or 0.0))))
+        reasons = [g.priority_explanation or f"{g.priority_level or 'P2'} priority score"]
         due = _utc(g.sla_due_at)
-        if due and g.status != "RESOLVED":
-            hours_left = (due - now).total_seconds() / 3600.0
-            if hours_left < 0:
-                score += 15
-                reasons.append("SLA overdue")
-            elif hours_left <= 12:
-                score += 8
-                reasons.append("Due within 12h")
-            elif hours_left <= 24:
-                score += 4
-                reasons.append("Due within 24h")
-        if g.group_id and grp_counts.get(g.group_id, 0) >= 2:
-            c = grp_counts[g.group_id]
-            score += min(10, c * 2)
-            reasons.append(f"{c} reports in area")
+        if due and due < now and g.status != "RESOLVED":
+            reasons.append("SLA overdue — review/escalation required")
+        if g.priority_needs_review:
+            reasons.append("Human review required")
+        if g.priority_overridden:
+            reasons.append("Priority manually overridden by an authorised officer")
         if g.status == "ESCALATED":
-            score += 8
-            reasons.append("Escalated")
-        return min(100, score), " · ".join(reasons)
+            reasons.append("Complaint is escalated")
+        return score, " · ".join(reasons)
 
     # All 13 departments summary (counts of assigned primary + subtask cases)
     dept_summaries = []
