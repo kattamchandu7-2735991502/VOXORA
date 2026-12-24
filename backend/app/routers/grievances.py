@@ -327,13 +327,9 @@ def get_urgency_queue(
     if current_user.role not in {"officer", "dept_admin", "super_admin"}:
         raise HTTPException(status_code=403, detail="Government portal access required.")
 
-    from ..models import ComplaintGroup
-
     now = datetime.now(timezone.utc)
     depts = db.query(Department).filter(Department.is_active.is_(True)).order_by(Department.id).all()
     all_rows = db.query(Grievance).filter(Grievance.status != "SPAM_FLAGGED").all()
-    grp_counts = {g.id: g.complaint_count for g in db.query(ComplaintGroup).all()}
-
     def _utc(dt: Optional[datetime]) -> Optional[datetime]:
         if not dt:
             return None
